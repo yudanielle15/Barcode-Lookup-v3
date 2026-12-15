@@ -293,9 +293,9 @@ with left:
         st.caption(st.session_state.message)
 
     if st.session_state.unmatched:
-        st.markdown("**Unmatched barcodes** (newest first)")
+        st.markdown("**Unmatched barcodes** (scan order)")
         n = len(st.session_state.unmatched)
-        st.code("\n".join(reversed(st.session_state.unmatched)), language=None,
+        st.code("\n".join(st.session_state.unmatched), language=None,
                 height=min(40 + 24 * n, 170))
 
     b1, b2 = st.columns(2)
@@ -321,7 +321,7 @@ with right:
         order = {b: i for i, b in enumerate(st.session_state.matched)}
         shown = df[df["Barcode"].isin(order)].copy()
         shown["_o"] = shown["Barcode"].map(order)
-        shown = shown.sort_values("_o", ascending=False)[cols]  # newest scan on top
+        shown = shown.sort_values("_o")[cols]  # same order as scanned
         hl = {find_col(df, n) for n in HIGHLIGHT_COLS}
         st.dataframe(
             shown.style.apply(lambda row: ["background-color: yellow" if c in hl else ""
