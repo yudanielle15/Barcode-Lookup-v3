@@ -13,6 +13,7 @@ Changes from v2 (barcode_lookup_app.py):
 Needs streamlit >= 1.52 (st.components.v2).
 """
 
+from functools import partial
 from io import BytesIO
 from pathlib import Path
 
@@ -205,10 +206,10 @@ def process(barcodes):
     st.session_state.message = msg + "."
 
 
-def build_download() -> BytesIO:
-    wb = load_workbook(BytesIO(st.session_state.file_bytes))
+def build_download(file_bytes: bytes, status_map: dict) -> bytes:
+    """Runs only when Download is clicked (not on every scan)."""
+    wb = load_workbook(BytesIO(file_bytes))
     ws = wb.active
-    status_map = st.session_state.df.set_index("Barcode")["Scan_Status"].to_dict()
     barcode_col = scan_status_col = None
     for idx, cell in enumerate(ws[1], 1):
         h = str(cell.value or "").lower().replace(" ", "").replace("_", "")
@@ -225,8 +226,7 @@ def build_download() -> BytesIO:
             row[scan_status_col - 1].value = status_map[b]
     buf = BytesIO()
     wb.save(buf)
-    buf.seek(0)
-    return buf
+    return buf.getvalue()
 
 
 def process_queue():
@@ -301,7 +301,9 @@ with left:
     b1, b2 = st.columns(2)
     if st.session_state.df is not None:
         b1.download_button(
-            "💾 Download Excel", build_download(),
+            "💾 Download Excel",
+            partial(build_download, st.session_state.file_bytes,
+                    st.session_state.df.set_index("Barcode")["Scan_Status"].to_dict()),
             file_name=Path(st.session_state.file_name).stem + "_Scanned.xlsx",
             mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
             use_container_width=True)
